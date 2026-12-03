@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 LibreSign contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-FROM nginx:1.31.8-alpine3.24@sha256:785835ea65db4bba6f021acc0f3be91b0fef76a53fe41f8588c6698d2aed0606
+FROM nginx:1.31.10-alpine3.24@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
 # Keep the pinned base but apply the Alpine security fix also used by LibreCode's nginx image.
 RUN apk upgrade --no-cache brotli-libs \
     && sed -i '/^user .*;/d;s/worker_processes auto;/worker_processes 2;/' /etc/nginx/nginx.conf
