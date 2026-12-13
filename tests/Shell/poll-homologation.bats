@@ -152,7 +152,7 @@ PY
     [ ! -s "$FAKE_DEPLOY_CALLS" ]
 }
 
-@test "unsigned commit or missing matching DCO is rejected before checking CI" {
+@test "unsigned commit is rejected before checking CI" {
     python3 - "$FAKE_MAIN_FILE" <<'PY'
 import json,sys
 p=sys.argv[1];d=json.load(open(p))
@@ -161,6 +161,20 @@ json.dump(d,open(p,"w"))
 PY
     run sh "$WORK/deploy/poll-homologation.sh"
     [ "$status" -ne 0 ]
+    [ ! -s "$FAKE_DEPLOY_CALLS" ]
+    [ "$(wc -l < "$FAKE_CURL_CALLS")" -eq 1 ]
+}
+
+@test "verified main merge without matching DCO is rejected before checking CI" {
+    python3 - "$FAKE_MAIN_FILE" <<'PY'
+import json,sys
+p=sys.argv[1];d=json.load(open(p))
+d["commit"]["message"]="Merge pull request #123 from feature/test"
+json.dump(d,open(p,"w"))
+PY
+    run sh "$WORK/deploy/poll-homologation.sh"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"missing matching DCO"* ]]
     [ ! -s "$FAKE_DEPLOY_CALLS" ]
     [ "$(wc -l < "$FAKE_CURL_CALLS")" -eq 1 ]
 }
