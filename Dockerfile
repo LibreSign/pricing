@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 LibreSign contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-FROM composer:2.11.3@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 AS composer-bin
+FROM composer:2.11.4@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS composer-bin
 
 FROM php:8.6.0-fpm-alpine@sha256:31d659619113bbf45ca69dfb04c7220f095c2b814d58ea373204aaa237eeb2a1 AS base
 # PHP 8.6 ships OPcache but no longer includes mbstring in this image.
