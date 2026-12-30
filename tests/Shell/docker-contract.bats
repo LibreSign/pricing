@@ -33,25 +33,36 @@ setup() {
     ! grep -q 'docker run' "$SOURCE/.github/workflows/shellcheck.yml"
 }
 
-@test "Dependabot GitHub Actions ecosystem tracks workflow actions" {
-    run grep -A 4 'package-ecosystem: github-actions' "$SOURCE/.github/dependabot.yml"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"directory: /"* ]]
-    [[ "$output" == *"multi-ecosystem-group: all-dependencies"* ]]
+# Reads parsed values, so comments and quoting do not affect the result.
+dependabot_config_matches() {
+    yq -o=json '.' "$1" | jq -e '
+        (."multi-ecosystem-groups"."all-dependencies".schedule.interval == "daily")
+        and ([.updates[]
+            | select(."multi-ecosystem-group" == "all-dependencies" and .patterns == ["*"])
+            | ."package-ecosystem"]
+            | contains(["composer", "github-actions", "docker"]))
+        and ([.updates[]
+            | select(."package-ecosystem" == "github-actions" or ."package-ecosystem" == "docker")
+            | .directory] | all(. == "/"))
+    ' >/dev/null
 }
 
-@test "Dependabot Docker ecosystem scans root Dockerfiles" {
-    run grep -A 4 'package-ecosystem: docker' "$SOURCE/.github/dependabot.yml"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"directory: /"* ]]
-    [[ "$output" == *"multi-ecosystem-group: all-dependencies"* ]]
+@test "Dependabot updates every ecosystem in one daily group" {
+    dependabot_config_matches "$SOURCE/.github/dependabot.yml"
 }
 
-@test "Dependabot group with all dependencies runs daily" {
-    run grep -A 3 '^multi-ecosystem-groups:' "$SOURCE/.github/dependabot.yml"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"all-dependencies:"* ]]
-    [[ "$output" == *"interval: daily"* ]]
+@test "Dependabot contract rejects a schedule that is not daily" {
+    sed 's/interval: daily/interval: weekly # previously interval: daily/' \
+        "$SOURCE/.github/dependabot.yml" > "$BATS_TEST_TMPDIR/dependabot.yml"
+    run dependabot_config_matches "$BATS_TEST_TMPDIR/dependabot.yml"
+    [ "$status" -ne 0 ]
+}
+
+@test "Dependabot contract rejects an ecosystem outside the group" {
+    sed 's/^    multi-ecosystem-group:/    # multi-ecosystem-group:/' \
+        "$SOURCE/.github/dependabot.yml" > "$BATS_TEST_TMPDIR/dependabot.yml"
+    run dependabot_config_matches "$BATS_TEST_TMPDIR/dependabot.yml"
+    [ "$status" -ne 0 ]
 }
 
 @test "Compose has no persistent named volumes and requires three file-backed secrets" {
