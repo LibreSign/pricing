@@ -37,14 +37,21 @@ setup() {
     run grep -A 4 'package-ecosystem: github-actions' "$SOURCE/.github/dependabot.yml"
     [ "$status" -eq 0 ]
     [[ "$output" == *"directory: /"* ]]
-    [[ "$output" == *"interval: weekly"* ]]
+    [[ "$output" == *"multi-ecosystem-group: all-dependencies"* ]]
 }
 
 @test "Dependabot Docker ecosystem scans root Dockerfiles" {
     run grep -A 4 'package-ecosystem: docker' "$SOURCE/.github/dependabot.yml"
     [ "$status" -eq 0 ]
     [[ "$output" == *"directory: /"* ]]
-    [[ "$output" == *"interval: weekly"* ]]
+    [[ "$output" == *"multi-ecosystem-group: all-dependencies"* ]]
+}
+
+@test "Dependabot group with all dependencies runs daily" {
+    run grep -A 3 '^multi-ecosystem-groups:' "$SOURCE/.github/dependabot.yml"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"all-dependencies:"* ]]
+    [[ "$output" == *"interval: daily"* ]]
 }
 
 @test "Compose has no persistent named volumes and requires three file-backed secrets" {
